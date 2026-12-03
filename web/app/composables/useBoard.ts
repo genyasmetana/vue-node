@@ -1,0 +1,189 @@
+import type { InjectionKey, Ref } from 'vue';
+import type {
+  BoardDetail,
+  Card,
+  Column,
+  ColumnWithCards,
+  MoveCardInput,
+  MoveColumnInput,
+  UpdateCardInput,
+} from '~/types/models';
+
+function createBoardStore(board: Ref<BoardDetail | undefined>) {
+  const { $api } = useNuxtApp();
+  const openedCardId = ref<string | null>(null);
+
+  const columns = computed<ColumnWithCards[]>(() => board.value?.columns ?? []);
+  const openedCard = computed(() => findCard(openedCardId.value));
+
+  function findColumn(columnId: string): ColumnWithCards | undefined {
+    return columns.value.find((column) => column.id === columnId);
+  }
+
+  function findCard(cardId: string | null): Card | undefined {
+    for (const column of columns.value) {
+      const card = column.cards.find((c) => c.id === cardId);
+      if (card) {
+        return card;
+      }
+    }
+    return undefined;
+  }
+
+  function addColumn(column: Column): void {
+    board.value?.columns.push({ ...column, cards: [] });
+  }
+
+  function updateColumn(column: Column): void {
+    const existing = findColumn(column.id);
+    if (existing) {
+      Object.assign(existing, column);
+    }
+  }
+
+  function removeColumn(columnId: string): void {
+    if (board.value) {
+      board.value.columns = board.value.columns.filter((column) => column.id !== columnId);
+    }
+  }
+
+  function addCard(card: Card): void {
+    const column = findColumn(card.columnId);
+    if (column) {
+      column.cards.push(card);
+    }
+  }
+
+  function updateCard(card: Card): void {
+    const existing = findCard(card.id);
+    if (existing) {
+      Object.assign(existing, card);
+    }
+  }
+
+  function removeCard(cardId: string): void {
+    for (const column of columns.value) {
+      column.cards = column.cards.filter((card) => card.id !== cardId);
+    }
+  }
+
+  function findCardLocation(cardId: string): { column: ColumnWithCards; index: number } | undefined {
+    for (const column of columns.value) {
+      const index = column.cards.findIndex((card) => card.id === cardId);
+      if (index !== -1) {
+        return { column, index };
+      }
+    }
+    return undefined;
+  }
+
+  function applyColumnPositions(saved: Column[]): void {
+    if (!board.value) {
+      return;
+    }
+    for (const { id, position } of saved) {
+      const column = findColumn(id);
+      if (column) {
+        column.position = position;
+      }
+    }
+    board.value.columns.sort((a, b) => a.position - b.position);
+  }
+
+  async function createColumn(title: string): Promise<void> {
+    addColumn(await $api<Column>(`/api/boards/${board.value?.id}/columns`, { method: 'POST', body: { title } }));
+  }
+
+  async function renameColumn(columnId: string, title: string): Promise<void> {
+    updateColumn(await $api<Column>(`/api/columns/${columnId}`, { method: 'PATCH', body: { title } }));
+  }
+
+  async function deleteColumn(columnId: string): Promise<void> {
+    await $api(`/api/columns/${columnId}`, { method: 'DELETE' });
+    removeColumn(columnId);
+  }
+
+  async function createCard(columnId: string, title: string): Promise<void> {
+    addCard(await $api<Card>(`/api/columns/${columnId}/cards`, { method: 'POST', body: { title } }));
+  }
+
+  async function saveCard(cardId: string, input: UpdateCardInput): Promise<void> {
+    updateCard(await $api<Card>(`/api/cards/${cardId}`, { method: 'PATCH', body: input }));
+  }
+
+  async function deleteCard(cardId: string): Promise<void> {
+    await $api(`/api/cards/${cardId}`, { method: 'DELETE' });
+    removeCard(cardId);
+  }
+
+  async function moveColumn(columnId: string, toIndex: number): Promise<void> {
+    const list = board.value?.columns;
+    const fromIndex = list?.findIndex((column) => column.id === columnId) ?? -1;
+    const column = list?.[fromIndex];
+    if (!board.value || !list || !column || fromIndex === toIndex) {
+      return;
+    }
+
+    const previousOrder = [...list];
+    const previousPosition = column.position;
+
+    list.splice(fromIndex, 1);
+    column.position = positionAt(list, toIndex);
+    list.splice(toIndex, 0, column);
+
+    try {
+      const body: MoveColumnInput = { position: column.position };
+      applyColumnPositions(await $api<Column[]>(`/api/columns/${columnId}/move`, { method: 'PATCH', body }));
+    } catch (error) {
+      column.position = previousPosition;
+      board.value.columns = previousOrder;
+      throw error;
+    }
+  }
+
+  async function moveCard(cardId: string, toColumnId: string, toIndex: number): Promise<void> {
+    throw new Error(`moveCard(${cardId}, ${toColumnId}, ${toIndex}) is not implemented yet`);
+  }
+
+  function openCard(cardId: string): void {
+    openedCardId.value = cardId;
+  }
+
+  function closeCard(): void {
+    openedCardId.value = null;
+  }
+
+  return {
+    board,
+    columns,
+    openedCard,
+    createColumn,
+    renameColumn,
+    deleteColumn,
+    createCard,
+    saveCard,
+    deleteCard,
+    moveColumn,
+    moveCard,
+    openCard,
+    closeCard,
+  };
+}
+
+type BoardStore = ReturnType<typeof createBoardStore>;
+
+const BOARD_KEY: InjectionKey<BoardStore> = Symbol('board');
+
+export function provideBoard(board: Ref<BoardDetail | undefined>): BoardStore {
+  const store = createBoardStore(board);
+  provide(BOARD_KEY, store);
+  return store;
+}
+
+export function useBoard(): BoardStore {
+  const store = inject(BOARD_KEY);
+  if (!store) {
+    throw new Error('useBoard() must be called inside a board page');
+  }
+  return store;
+}

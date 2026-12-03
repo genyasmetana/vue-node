@@ -1,0 +1,14 @@
+packages:
+  - api
+  - web
+
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - argon2
+  - '@parcel/watcher'
+  - esbuild
+  - prisma
+
+ignoredBuiltDependencies:
+  - '@scarf/scarf'
+  - vue-demi
