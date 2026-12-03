@@ -142,7 +142,29 @@ function createBoardStore(board: Ref<BoardDetail | undefined>) {
   }
 
   async function moveCard(cardId: string, toColumnId: string, toIndex: number): Promise<void> {
-    throw new Error(`moveCard(${cardId}, ${toColumnId}, ${toIndex}) is not implemented yet`);
+    const from = findCardLocation(cardId);
+    const target = findColumn(toColumnId);
+    const card = from?.column.cards[from.index];
+    if (!from || !target || !card) {
+      return;
+    }
+
+    const previous = { position: card.position, columnId: card.columnId };
+
+    from.column.cards.splice(from.index, 1);
+    card.position = positionAt(target.cards, toIndex);
+    card.columnId = toColumnId;
+    target.cards.splice(toIndex, 0, card);
+
+    try {
+      const body: MoveCardInput = { columnId: toColumnId, position: card.position };
+      target.cards = await $api<Card[]>(`/api/cards/${cardId}/move`, { method: 'PATCH', body });
+    } catch (error) {
+      target.cards = target.cards.filter((c) => c.id !== cardId);
+      Object.assign(card, previous);
+      from.column.cards.splice(from.index, 0, card);
+      throw error;
+    }
   }
 
   function openCard(cardId: string): void {
