@@ -20,7 +20,18 @@ export default defineNuxtPlugin((nuxtApp) => {
     await nuxtApp.runWithContext(() => navigateTo('/login'));
   }
 
-  async function api<T>(url: string, options?: ApiOptions): Promise<T> {
+  function withSocketId(options?: ApiOptions): ApiOptions | undefined {
+    const socketId = import.meta.client ? currentSocketId() : undefined;
+    if (!socketId) {
+      return options;
+    }
+    const headers = new Headers(options?.headers);
+    headers.set(SOCKET_ID_HEADER, socketId);
+    return { ...options, headers };
+  }
+
+  async function api<T>(url: string, rawOptions?: ApiOptions): Promise<T> {
+    const options = withSocketId(rawOptions);
     try {
       return await requestFetch<T>(url, options);
     } catch (error) {

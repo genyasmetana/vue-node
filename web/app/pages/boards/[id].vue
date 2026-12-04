@@ -13,6 +13,11 @@ const {
 } = await useAsyncData(`board:${boardId}`, () => $api<BoardDetail>(`/api/boards/${boardId}`), { deep: true });
 
 const store = provideBoard(board);
+
+useBoardRealtime(boardId, {
+  onEvent: (event) => store.handleBoardEvent(event),
+  onResync: () => refresh(),
+});
 const toast = useToast();
 const columnList = useTemplateRef<HTMLElement>('columnList');
 

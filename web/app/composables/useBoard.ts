@@ -8,6 +8,7 @@ import type {
   MoveColumnInput,
   UpdateCardInput,
 } from '~/types/models';
+import type { BoardEvent } from '~/types/realtime';
 
 function createBoardStore(board: Ref<BoardDetail | undefined>) {
   const { $api } = useNuxtApp();
@@ -167,6 +168,10 @@ function createBoardStore(board: Ref<BoardDetail | undefined>) {
     }
   }
 
+  function handleBoardEvent(event: BoardEvent): void {
+    console.warn('Board event is not handled yet:', event.type, event);
+  }
+
   function openCard(cardId: string): void {
     openedCardId.value = cardId;
   }
@@ -187,6 +192,7 @@ function createBoardStore(board: Ref<BoardDetail | undefined>) {
     deleteCard,
     moveColumn,
     moveCard,
+    handleBoardEvent,
     openCard,
     closeCard,
   };

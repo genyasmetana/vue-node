@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import type { Board } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import { BoardEventsService } from '../realtime/board-events.service.js';
 import { BoardsService } from './boards.service.js';
 
 interface BoardWhere {
@@ -28,7 +29,7 @@ describe('BoardsService.findOwned', () => {
       findFirst: vi.fn(({ where }: { where: BoardWhere }) => Promise.resolve(boards.find((b) => matches(b, where)) ?? null)),
     },
   };
-  const service = new BoardsService(prisma as unknown as PrismaService);
+  const service = new BoardsService(prisma as unknown as PrismaService, new BoardEventsService());
 
   it('returns the board when the user owns it', async () => {
     await expect(service.findOwned(ann, annBoard.id)).resolves.toEqual(annBoard);

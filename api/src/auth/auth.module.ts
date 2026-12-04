@@ -23,5 +23,6 @@ import { SessionsService } from './sessions.service.js';
   ],
   controllers: [AuthController],
   providers: [AuthService, SessionsService, AuthCookies, { provide: APP_GUARD, useClass: AuthGuard }],
+  exports: [JwtModule],
 })
 export class AuthModule {}

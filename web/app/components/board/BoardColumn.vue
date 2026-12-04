@@ -36,6 +36,12 @@ const actions: DropdownMenuItem[] = [
   { label: 'Delete', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => (deleteOpen.value = true) },
 ];
 
+function keepRenameFocus(event: Event) {
+  if (renaming.value) {
+    event.preventDefault();
+  }
+}
+
 function startRename() {
   newTitle.value = props.column.title;
   renaming.value = true;
@@ -111,7 +117,7 @@ function cancelCard() {
         {{ column.title }}
         <span class="ml-1 text-sm font-normal text-muted">{{ column.cards.length }}</span>
       </h2>
-      <UDropdownMenu :items="actions">
+      <UDropdownMenu :items="actions" :content="{ onCloseAutoFocus: keepRenameFocus }">
         <UButton icon="i-lucide-ellipsis" variant="ghost" color="neutral" size="xs" aria-label="Column actions" />
       </UDropdownMenu>
     </header>

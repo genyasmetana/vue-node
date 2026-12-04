@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Board, Card, Column } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { BoardEventsService } from '../realtime/board-events.service.js';
 import type { CreateBoardDto } from './dto/create-board.dto.js';
 import type { UpdateBoardDto } from './dto/update-board.dto.js';
 
@@ -8,7 +9,10 @@ export type BoardDetail = Board & { columns: (Column & { cards: Card[] })[] };
 
 @Injectable()
 export class BoardsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: BoardEventsService,
+  ) {}
 
   list(userId: string): Promise<Board[]> {
     return this.prisma.board.findMany({ where: { ownerId: userId }, orderBy: { createdAt: 'desc' } });
@@ -36,12 +40,15 @@ export class BoardsService {
 
   async update(userId: string, boardId: string, dto: UpdateBoardDto): Promise<Board> {
     await this.findOwned(userId, boardId);
-    return this.prisma.board.update({ where: { id: boardId }, data: dto });
+    const board = await this.prisma.board.update({ where: { id: boardId }, data: dto });
+    this.events.emit(boardId, { type: 'board.updated', board });
+    return board;
   }
 
   async remove(userId: string, boardId: string): Promise<void> {
     await this.findOwned(userId, boardId);
     await this.prisma.board.delete({ where: { id: boardId } });
+    this.events.emit(boardId, { type: 'board.deleted', boardId });
   }
 
   async findOwned(userId: string, boardId: string): Promise<Board> {
