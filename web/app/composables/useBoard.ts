@@ -12,6 +12,7 @@ import type { BoardEvent } from '~/types/realtime';
 
 function createBoardStore(board: Ref<BoardDetail | undefined>) {
   const { $api } = useNuxtApp();
+  const toast = useToast();
   const openedCardId = ref<string | null>(null);
 
   const columns = computed<ColumnWithCards[]>(() => board.value?.columns ?? []);
@@ -168,8 +169,67 @@ function createBoardStore(board: Ref<BoardDetail | undefined>) {
     }
   }
 
+  function upsertColumn(column: Column): void {
+    if (findColumn(column.id)) {
+      updateColumn(column);
+    } else {
+      addColumn(column);
+    }
+  }
+
+  function upsertCard(card: Card): void {
+    if (findCard(card.id)) {
+      updateCard(card);
+    } else {
+      addCard(card);
+    }
+  }
+
+  function replaceColumnCards(columnId: string, cards: Card[]): void {
+    const movedIds = new Set(cards.map((card) => card.id));
+    for (const column of columns.value) {
+      if (column.id !== columnId) {
+        column.cards = column.cards.filter((card) => !movedIds.has(card.id));
+      }
+    }
+    const target = findColumn(columnId);
+    if (target) {
+      target.cards = cards;
+    }
+  }
+
   function handleBoardEvent(event: BoardEvent): void {
-    console.warn('Board event is not handled yet:', event.type, event);
+    switch (event.type) {
+      case 'board.updated':
+        if (board.value) {
+          Object.assign(board.value, event.board);
+        }
+        break;
+      case 'board.deleted':
+        toast.add({ title: 'This board was deleted', color: 'warning' });
+        void navigateTo('/boards');
+        break;
+      case 'column.created':
+      case 'column.updated':
+        upsertColumn(event.column);
+        break;
+      case 'column.deleted':
+        removeColumn(event.columnId);
+        break;
+      case 'columns.reordered':
+        applyColumnPositions(event.columns);
+        break;
+      case 'card.created':
+      case 'card.updated':
+        upsertCard(event.card);
+        break;
+      case 'card.deleted':
+        removeCard(event.cardId);
+        break;
+      case 'cards.moved':
+        replaceColumnCards(event.columnId, event.cards);
+        break;
+    }
   }
 
   function openCard(cardId: string): void {
