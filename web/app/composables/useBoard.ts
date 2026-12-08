@@ -15,7 +15,12 @@ function createBoardStore(board: Ref<BoardDetail | undefined>) {
   const toast = useToast();
   const openedCardId = ref<string | null>(null);
 
+  const auth = useAuthStore();
+
   const columns = computed<ColumnWithCards[]>(() => board.value?.columns ?? []);
+  const role = computed(() => board.value?.role);
+  const canEdit = computed(() => hasRole(role.value, 'editor'));
+  const isOwner = computed(() => hasRole(role.value, 'owner'));
   const openedCard = computed(() => findCard(openedCardId.value));
 
   function findColumn(columnId: string): ColumnWithCards | undefined {
@@ -229,6 +234,20 @@ function createBoardStore(board: Ref<BoardDetail | undefined>) {
       case 'cards.moved':
         replaceColumnCards(event.columnId, event.cards);
         break;
+      case 'member.updated':
+        if (board.value && event.member.userId === auth.user?.id) {
+          board.value.role = event.member.role;
+          toast.add({ title: `Your role is now ${ROLE_LABELS[event.member.role]}`, color: 'info' });
+        }
+        break;
+      case 'member.removed':
+        if (event.userId === auth.user?.id) {
+          toast.add({ title: 'You were removed from this board', color: 'warning' });
+          void navigateTo('/boards');
+        }
+        break;
+      case 'member.added':
+        break;
     }
   }
 
@@ -243,6 +262,9 @@ function createBoardStore(board: Ref<BoardDetail | undefined>) {
   return {
     board,
     columns,
+    role,
+    canEdit,
+    isOwner,
     openedCard,
     createColumn,
     renameColumn,

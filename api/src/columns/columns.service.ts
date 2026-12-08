@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { BoardsService } from '../boards/boards.service.js';
+import { BoardAccessService } from '../boards/board-access.service.js';
 import { needsRebalance, positionAfter, rebalancedPosition } from '../common/position.js';
-import type { Column } from '../generated/prisma/client.js';
+import type { BoardRole, Column } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BoardEventsService } from '../realtime/board-events.service.js';
 import type { CreateColumnDto } from './dto/create-column.dto.js';
@@ -12,12 +12,12 @@ import type { UpdateColumnDto } from './dto/update-column.dto.js';
 export class ColumnsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly boards: BoardsService,
+    private readonly access: BoardAccessService,
     private readonly events: BoardEventsService,
   ) {}
 
   async create(userId: string, boardId: string, dto: CreateColumnDto): Promise<Column> {
-    await this.boards.findOwned(userId, boardId);
+    await this.access.require(userId, boardId, 'editor');
     const { _max } = await this.prisma.column.aggregate({ where: { boardId }, _max: { position: true } });
     const column = await this.prisma.column.create({
       data: { boardId, title: dto.title, position: positionAfter(_max.position) },
@@ -27,19 +27,15 @@ export class ColumnsService {
   }
 
   async update(userId: string, columnId: string, dto: UpdateColumnDto): Promise<Column> {
-    await this.findOwned(userId, columnId);
+    await this.findForUser(userId, columnId, 'editor');
     const column = await this.prisma.column.update({ where: { id: columnId }, data: dto });
     this.events.emit(column.boardId, { type: 'column.updated', column });
     return column;
   }
 
   async move(userId: string, columnId: string, dto: MoveColumnDto): Promise<Column[]> {
+    const column = await this.findForUser(userId, columnId, 'editor');
     const columns = await this.prisma.$transaction(async (tx) => {
-      const column = await tx.column.findFirst({ where: { id: columnId, board: { ownerId: userId } } });
-      if (!column) {
-        throw new NotFoundException('Column not found');
-      }
-
       await tx.column.update({ where: { id: columnId }, data: { position: dto.position } });
 
       const columns = await tx.column.findMany({
@@ -53,24 +49,24 @@ export class ColumnsService {
         columns.map((c, index) => tx.column.update({ where: { id: c.id }, data: { position: rebalancedPosition(index) } })),
       );
     });
-    const boardId = columns[0]?.boardId;
-    if (boardId) {
-      this.events.emit(boardId, { type: 'columns.reordered', columns });
-    }
+    this.events.emit(column.boardId, { type: 'columns.reordered', columns });
     return columns;
   }
 
   async remove(userId: string, columnId: string): Promise<void> {
-    const column = await this.findOwned(userId, columnId);
+    const column = await this.findForUser(userId, columnId, 'editor');
     await this.prisma.column.delete({ where: { id: columnId } });
     this.events.emit(column.boardId, { type: 'column.deleted', columnId });
   }
 
-  async findOwned(userId: string, columnId: string): Promise<Column> {
-    const column = await this.prisma.column.findFirst({ where: { id: columnId, board: { ownerId: userId } } });
+  async findForUser(userId: string, columnId: string, minRole: BoardRole): Promise<Column> {
+    const column = await this.prisma.column.findUnique({ where: { id: columnId } });
     if (!column) {
       throw new NotFoundException('Column not found');
     }
+    await this.access.require(userId, column.boardId, minRole).catch((error: unknown) => {
+      throw error instanceof NotFoundException ? new NotFoundException('Column not found') : error;
+    });
     return column;
   }
 }

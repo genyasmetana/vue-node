@@ -77,7 +77,7 @@ async function onDelete() {
 <template>
   <UModal v-model:open="open" title="Card" :ui="{ content: 'max-w-lg' }">
     <template #body>
-      <UForm ref="form" :state="state" class="space-y-4" @submit="onSubmit">
+      <UForm ref="form" :state="state" :disabled="!store.canEdit.value" class="space-y-4" @submit="onSubmit">
         <UFormField label="Title" name="title">
           <UInput v-model="state.title" class="w-full" />
         </UFormField>
@@ -87,7 +87,7 @@ async function onDelete() {
         <UFormField label="Due date" name="dueAt">
           <div class="flex gap-2">
             <UInput v-model="state.dueAt" type="datetime-local" class="flex-1" />
-            <UButton v-if="state.dueAt" variant="ghost" color="neutral" icon="i-lucide-x" @click="state.dueAt = ''">
+            <UButton v-if="state.dueAt && store.canEdit.value" variant="ghost" color="neutral" icon="i-lucide-x" @click="state.dueAt = ''">
               Clear
             </UButton>
           </div>
@@ -95,7 +95,10 @@ async function onDelete() {
 
         <UAlert v-if="formError" color="error" variant="subtle" :description="formError" />
 
-        <div class="flex justify-between gap-2">
+        <div v-if="!store.canEdit.value" class="flex justify-end">
+          <UButton variant="ghost" color="neutral" @click="store.closeCard()">Close</UButton>
+        </div>
+        <div v-else class="flex justify-between gap-2">
           <UButton color="error" variant="ghost" icon="i-lucide-trash-2" :loading="deleting" @click="onDelete">
             Delete
           </UButton>

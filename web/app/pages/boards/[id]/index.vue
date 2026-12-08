@@ -25,6 +25,7 @@ useSortable(columnList, {
   draggable: '[data-column-id]',
   handle: '[data-column-handle]',
   idAttribute: 'data-column-id',
+  disabled: () => !store.canEdit.value,
   onMove: async ({ id, toIndex }) => {
     try {
       await store.moveColumn(id, toIndex);
@@ -65,11 +66,22 @@ useHead(() => ({ title: board.value?.title ?? 'Board' }));
       <div class="flex items-center gap-3 px-6 py-4">
         <UButton to="/boards" icon="i-lucide-arrow-left" variant="ghost" color="neutral" size="sm" aria-label="Back" />
         <h1 class="text-xl font-bold">{{ board.title }}</h1>
+        <UBadge v-if="!store.isOwner.value" color="neutral" variant="subtle">{{ ROLE_LABELS[board.role] }}</UBadge>
+        <UButton
+          :to="`/boards/${board.id}/members`"
+          icon="i-lucide-users"
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          class="ml-auto"
+        >
+          Members
+        </UButton>
       </div>
 
       <div ref="columnList" class="flex flex-1 items-start gap-4 overflow-x-auto px-6 pb-6">
         <BoardColumn v-for="column in store.columns.value" :key="column.id" :column="column" />
-        <BoardAddColumn />
+        <BoardAddColumn v-if="store.canEdit.value" />
       </div>
 
       <BoardCardModal />

@@ -1,5 +1,5 @@
 import Sortable from 'sortablejs';
-import type { Ref } from 'vue';
+import type { MaybeRefOrGetter, Ref } from 'vue';
 
 export interface SortableMove {
   id: string;
@@ -12,17 +12,19 @@ interface SortableOptions {
   draggable: string;
   group?: string;
   handle?: string;
+  disabled?: MaybeRefOrGetter<boolean>;
   onMove: (move: SortableMove) => void;
 }
 
 export function useSortable(el: Readonly<Ref<HTMLElement | null>>, options: SortableOptions): void {
   watch(
-    el,
-    (node, _previous, onCleanup) => {
+    [el, () => toValue(options.disabled) ?? false] as const,
+    ([node, disabled], _previous, onCleanup) => {
       if (!node) {
         return;
       }
       const sortable = Sortable.create(node, {
+        disabled,
         group: options.group,
         draggable: options.draggable,
         handle: options.handle,

@@ -59,7 +59,7 @@ async function confirmDelete() {
 <template>
   <UContainer class="py-10">
     <div class="mb-6 flex items-center justify-between">
-      <h1 class="text-2xl font-bold">Your boards</h1>
+      <h1 class="text-2xl font-bold">Boards</h1>
       <UButton v-if="boards.length" icon="i-lucide-plus" @click="openCreate">New board</UButton>
     </div>
 

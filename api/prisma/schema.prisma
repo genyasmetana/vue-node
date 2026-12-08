@@ -10,13 +10,13 @@ datasource db {
 }
 
 model User {
-  id           String    @id @default(uuid(7)) @db.Uuid
-  email        String    @unique
+  id           String        @id @default(uuid(7)) @db.Uuid
+  email        String        @unique
   name         String
-  passwordHash String    @map("password_hash")
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  passwordHash String        @map("password_hash")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   sessions     Session[]
-  boards       Board[]
+  memberships  BoardMember[]
 
   @@map("users")
 }
@@ -35,17 +35,36 @@ model Session {
 }
 
 model Board {
-  id        String   @id @default(uuid(7)) @db.Uuid
+  id        String        @id @default(uuid(7)) @db.Uuid
   title     String
-  ownerId   String   @map("owner_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  members   BoardMember[]
   columns   Column[]
   cards     Card[]
 
-  @@index([ownerId])
   @@map("boards")
+}
+
+enum BoardRole {
+  owner
+  editor
+  viewer
+
+  @@map("board_role")
+}
+
+model BoardMember {
+  boardId   String    @map("board_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  role      BoardRole
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  board     Board     @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([boardId, userId])
+  @@index([userId])
+  @@map("board_members")
 }
 
 model Column {

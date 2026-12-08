@@ -19,6 +19,7 @@ useSortable(cardList, {
   group: 'cards',
   draggable: '[data-card-id]',
   idAttribute: 'data-card-id',
+  disabled: () => !store.canEdit.value,
   onMove: async ({ id, toListId, toIndex }) => {
     if (!toListId) {
       return;
@@ -43,6 +44,9 @@ function keepRenameFocus(event: Event) {
 }
 
 function startRename() {
+  if (!store.canEdit.value) {
+    return;
+  }
   newTitle.value = props.column.title;
   renaming.value = true;
 }
@@ -98,6 +102,7 @@ function cancelCard() {
   <section :data-column-id="column.id" class="flex max-h-full w-72 shrink-0 flex-col rounded-lg bg-elevated">
     <header class="flex items-center justify-between gap-2 p-3">
       <UIcon
+        v-if="store.canEdit.value"
         data-column-handle
         name="i-lucide-grip-vertical"
         class="size-4 shrink-0 cursor-grab text-muted active:cursor-grabbing"
@@ -117,7 +122,7 @@ function cancelCard() {
         {{ column.title }}
         <span class="ml-1 text-sm font-normal text-muted">{{ column.cards.length }}</span>
       </h2>
-      <UDropdownMenu :items="actions" :content="{ onCloseAutoFocus: keepRenameFocus }">
+      <UDropdownMenu v-if="store.canEdit.value" :items="actions" :content="{ onCloseAutoFocus: keepRenameFocus }">
         <UButton icon="i-lucide-ellipsis" variant="ghost" color="neutral" size="xs" aria-label="Column actions" />
       </UDropdownMenu>
     </header>
@@ -126,7 +131,7 @@ function cancelCard() {
       <BoardCardItem v-for="card in column.cards" :key="card.id" :data-card-id="card.id" :card="card" />
     </div>
 
-    <div class="p-3">
+    <div v-if="store.canEdit.value" class="p-3">
       <form v-if="addingCard" class="space-y-2" @submit.prevent="submitCard">
         <UInput v-model="cardTitle" placeholder="Card title" autofocus class="w-full" @keydown.esc="cancelCard" />
         <div class="flex gap-2">

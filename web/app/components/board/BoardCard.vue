@@ -18,11 +18,14 @@ const actions: DropdownMenuItem[] = [
         <NuxtLink :to="`/boards/${board.id}`" class="block truncate font-semibold hover:underline">
           {{ board.title }}
         </NuxtLink>
-        <p class="mt-1 text-sm text-muted">
+        <p class="mt-1 flex items-center gap-2 text-sm text-muted">
+          <UBadge v-if="board.role !== 'owner'" color="neutral" variant="subtle" size="sm">
+            {{ ROLE_LABELS[board.role] }}
+          </UBadge>
           Updated <NuxtTime :datetime="board.updatedAt" date-style="medium" time-style="short" />
         </p>
       </div>
-      <UDropdownMenu :items="actions">
+      <UDropdownMenu v-if="board.role === 'owner'" :items="actions">
         <UButton icon="i-lucide-ellipsis" variant="ghost" color="neutral" size="sm" aria-label="Board actions" />
       </UDropdownMenu>
     </div>

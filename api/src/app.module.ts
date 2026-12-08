@@ -12,6 +12,7 @@ import { RequestLoggerMiddleware } from './common/request-logger.middleware.js';
 import { createValidationPipe } from './common/validation.js';
 import { validateEnv } from './config/env.validation.js';
 import { HealthModule } from './health/health.module.js';
+import { MembersModule } from './members/members.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { BoardEventsModule } from './realtime/board-events.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
@@ -26,6 +27,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     BoardsModule,
     ColumnsModule,
     CardsModule,
+    MembersModule,
     RealtimeModule,
   ],
   providers: [

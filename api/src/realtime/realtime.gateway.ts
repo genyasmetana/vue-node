@@ -10,7 +10,7 @@ import {
 import type { Server, Socket } from 'socket.io';
 import { ACCESS_COOKIE } from '../auth/auth.cookies.js';
 import type { AccessTokenPayload } from '../auth/auth.types.js';
-import { BoardsService } from '../boards/boards.service.js';
+import { BoardAccessService } from '../boards/board-access.service.js';
 import { parseCookies } from '../common/cookies.js';
 import { BoardEventsService } from './board-events.service.js';
 import { boardRoom } from './board-events.js';
@@ -33,7 +33,7 @@ export class RealtimeGateway implements OnGatewayInit {
 
   constructor(
     private readonly jwt: JwtService,
-    private readonly boards: BoardsService,
+    private readonly access: BoardAccessService,
     private readonly events: BoardEventsService,
   ) {}
 
@@ -52,7 +52,7 @@ export class RealtimeGateway implements OnGatewayInit {
       return { ok: false, error: 'boardId is required' };
     }
     try {
-      await this.boards.findOwned(socket.data.userId, payload.boardId);
+      await this.access.require(socket.data.userId, payload.boardId, 'viewer');
     } catch {
       return { ok: false, error: 'Board not found' };
     }

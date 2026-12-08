@@ -228,6 +228,38 @@ export interface paths {
         patch: operations["CardsController_move"];
         trace?: never;
     };
+    "/boards/{boardId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MembersController_list"];
+        put?: never;
+        post: operations["MembersController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/boards/{boardId}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["MembersController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["MembersController_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -256,10 +288,12 @@ export interface components {
             email: string;
             password: string;
         };
-        BoardEntity: {
+        /** @enum {string} */
+        BoardRole: "owner" | "editor" | "viewer";
+        BoardWithRoleEntity: {
+            role: components["schemas"]["BoardRole"];
             id: string;
             title: string;
-            ownerId: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -294,9 +328,9 @@ export interface components {
             updatedAt: string;
         };
         BoardDetailEntity: {
+            role: components["schemas"]["BoardRole"];
             id: string;
             title: string;
-            ownerId: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -341,6 +375,24 @@ export interface components {
             /** Format: uuid */
             columnId: string;
             position: number;
+        };
+        MemberEntity: {
+            role: components["schemas"]["BoardRole"];
+            userId: string;
+            name: string;
+            email: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AddMemberDto: {
+            /** @enum {string} */
+            role: "editor" | "viewer";
+            /** Format: email */
+            email: string;
+        };
+        UpdateMemberDto: {
+            /** @enum {string} */
+            role: "editor" | "viewer";
         };
     };
     responses: never;
@@ -491,7 +543,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BoardEntity"][];
+                    "application/json": components["schemas"]["BoardWithRoleEntity"][];
                 };
             };
         };
@@ -514,7 +566,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BoardEntity"];
+                    "application/json": components["schemas"]["BoardWithRoleEntity"];
                 };
             };
         };
@@ -579,7 +631,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BoardEntity"];
+                    "application/json": components["schemas"]["BoardWithRoleEntity"];
                 };
             };
         };
@@ -768,6 +820,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardEntity"][];
+                };
+            };
+        };
+    };
+    MembersController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberEntity"][];
+                };
+            };
+        };
+    };
+    MembersController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddMemberDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberEntity"];
+                };
+            };
+        };
+    };
+    MembersController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembersController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boardId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMemberDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberEntity"];
                 };
             };
         };
